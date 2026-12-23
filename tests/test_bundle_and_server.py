@@ -348,3 +348,37 @@ def test_gene_store_raw_nan_and_underflow_compaction(tmp_path: Path):
         assert len(rows0) == b.genes.nnz[0] == n_obs - 1 and np.all(rows0[:-1] < rows0[1:])
         assert np.isclose(dense0[0], expected_g0, rtol=1e-4) and np.isclose(dense0[3], expected_g0, rtol=1e-4)
         assert dense0[4] == 0.0
+
+
+def _gene_name_bundle(path: Path, var: pd.DataFrame, cells: list[int]):
+    """Bundle whose gene j is expressed in the first cells[j] cells."""
+    X = (np.arange(60)[:, None] < np.array(cells)).astype(np.float32)
+    obs = pd.DataFrame({"cell_type": ["A", "B"] * 30}, index=[f"c{i}" for i in range(60)])
+    xy = np.random.default_rng(3).normal(size=(60, 2)).astype(np.float32)
+    return orrery.build(ad.AnnData(X=sp.csr_matrix(X), obs=obs, var=var, obsm={"X_umap": xy}), path)
+
+
+def test_genes_differing_only_in_case_plot_their_own_expression(tmp_path: Path):
+    # Fly dl (dorsal) / Dl (Delta) and H (Hairless) / h (hairy) are four different genes.
+    cells = {"dl": 40, "Dl": 10, "H": 30, "h": 5}
+    path = _gene_name_bundle(tmp_path / "fly.orrery", pd.DataFrame(index=list(cells)), list(cells.values()))
+    with TestClient(create_app([path])) as client:
+        for gene, n in cells.items():
+            hits = client.post("/call/genes", json={"q": gene}).json()["results"]
+            assert (hits[0]["gene"], hits[0]["expressing_cells"]) == (gene, n)
+            job = client.post("/call/expression", json={"genes": [gene]}).json()["job"]
+            overlay = _wait_job(client, job)
+            assert (overlay["genes"], overlay["expressing"]) == ([gene], n)
+
+
+def test_gene_resolve_prefers_exact_id_then_symbol_then_any_case(tmp_path: Path):
+    from orrery.bundle import Bundle
+
+    # g1's symbol is also the id of another gene, and two genes share the symbol Dup.
+    var = pd.DataFrame({"feature_name": ["G2", "Actb", "Dup", "Dup", "ACTB"]}, index=["g1", "G2", "g3", "g4", "g5"])
+    genes = Bundle(_gene_name_bundle(tmp_path / "ids.orrery", var, [9, 8, 7, 6, 5])).genes
+    assert genes is not None
+    assert [genes.resolve(v) for v in genes.var_names] == [0, 1, 2, 3, 4]
+    assert [genes.resolve(s) for s in ("Actb", "ACTB", "Dup")] == [1, 4, 2]
+    # A spelling no gene uses still matches case-insensitively, first gene first.
+    assert [genes.resolve(s) for s in ("actb", " dUP ", "G1", "missing")] == [1, 2, 0, None]

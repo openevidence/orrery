@@ -29,15 +29,28 @@ class GeneStore:
         self.data = np.load(genes_dir / "data.npy", mmap_mode="r", allow_pickle=False)
 
         self._name_to_idx: dict[str, int] = {}
-        for i, (vn, dn) in enumerate(zip(self.var_names, self.display_names)):
-            self._name_to_idx.setdefault(vn.lower(), i)
-            self._name_to_idx.setdefault(dn.lower(), i)
+        first_idx, shared = self._name_to_idx.setdefault, set()
+        for i, (vn, dn) in enumerate(zip(map(str.lower, self.var_names), map(str.lower, self.display_names))):
+            if first_idx(vn, i) != i:
+                shared.add(vn)
+            if first_idx(dn, i) != i:
+                shared.add(dn)
+
+        # Gene symbols can be case-sensitive (fly dl/Dl), so keep exact spellings of names several genes share.
+        self._exact_to_idx: dict[str, int] = {}
+        if shared:
+            for names in (self.var_names, self.display_names):
+                for i, name in enumerate(names):
+                    if name.lower() in shared:
+                        self._exact_to_idx.setdefault(name, i)
 
         # Pre-sorted by expression frequency for default empty-query suggestions
         self._top_order = np.argsort(-np.asarray(self.nnz, dtype=np.int64)).tolist()
 
     def resolve(self, gene: str) -> int | None:
-        return self._name_to_idx.get(gene.strip().lower())
+        name = gene.strip()
+        idx = self._exact_to_idx.get(name)
+        return self._name_to_idx.get(name.lower()) if idx is None else idx
 
     def close(self) -> None:
         for attr in ("indptr", "indices", "data"):
@@ -59,7 +72,8 @@ class GeneStore:
     def search(self, query: str = "", limit: int | None = 30) -> list[dict[str, Any]]:
         if limit is not None and limit <= 0:
             return []
-        q = (query or "").strip().lower()
+        exact = (query or "").strip()
+        q = exact.lower()
         hits: list[tuple[int, int, int]] = []
         if not q:
             for idx in self._top_order[:limit]:
@@ -70,11 +84,11 @@ class GeneStore:
                 dn = self.display_names[idx].lower()
                 vn = self.var_names[idx].lower()
                 if q == dn or q == vn:
-                    rank = 0
+                    rank = 0 if exact in (self.display_names[idx], self.var_names[idx]) else 1
                 elif dn.startswith(q) or vn.startswith(q):
-                    rank = 1
-                elif q in dn or q in vn:
                     rank = 2
+                elif q in dn or q in vn:
+                    rank = 3
                 else:
                     continue
                 hits.append((rank, -self.nnz[idx], idx))
