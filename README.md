@@ -129,6 +129,20 @@ pytest -q
 ORRERY_PURE_PYTHON=1 pytest -q
 ```
 
+## Citation
+
+```bibtex
+@software{tarashansky2026orrery,
+  author  = {Tarashansky, Alexander and {OpenEvidence}},
+  title   = {Orrery: Interactive Billion-Scale Single-Cell Observatory},
+  year    = {2026},
+  url     = {https://github.com/openevidence/orrery},
+  note    = {Corresponding author: OpenEvidence}
+}
+```
+
+See [`CITATION.cff`](CITATION.cff) for machine-readable metadata.
+
 ## License
 
 MIT License — see [LICENSE](LICENSE). Copyright (c) 2026 Alexander Tarashansky, OpenEvidence.

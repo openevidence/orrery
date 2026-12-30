@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use Orrery in your research, please cite it as below."
+message: "If you use Orrery in your research, please cite it using the metadata below (first author: Alexander Tarashansky; corresponding author: OpenEvidence)."
 title: "Orrery: Interactive Billion-Scale Single-Cell Observatory"
 type: software
 version: "0.1.2"
@@ -11,3 +11,7 @@ authors:
   - family-names: Tarashansky
     given-names: Alexander
     affiliation: OpenEvidence
+  - name: OpenEvidence
+contact:
+  - name: OpenEvidence
+    website: "https://www.openevidence.com"
