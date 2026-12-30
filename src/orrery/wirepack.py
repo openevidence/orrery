@@ -45,9 +45,10 @@ def build_layer(a: Atlas, by: str) -> str:
     with tmp.open("wb") as f:
         for z, x, y, mass in _dense_tiles(a):
             offsets: dict[bytes, list[int]] = {}
+            drawn: dict = {}
             frames = []
             for tier, uniform in _variants(z):
-                p = texture.compose(a, by, z, x, y, tier=tier, uniform=uniform)
+                p = texture.compose(a, by, z, x, y, tier=tier, uniform=uniform, drawn=drawn)
                 if p is None:
                     frames.append(None)
                     continue
