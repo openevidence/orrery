@@ -27,6 +27,7 @@ from .pyramid import LEAF, ZMAX, Atlas
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 MAX_WIRE = 244000
+NO_PACKET = object()
 
 
 class ByteCache:
@@ -348,6 +349,8 @@ class ServerState:
             raise ValueError("Tile outside map")
         cache_key = (*stamp, z, x, y, tier, uniform)
         packet = self.tile_bytes.get(cache_key)
+        if packet is NO_PACKET:
+            return None
         if packet is None:
             if tier == -2:
                 packet = texture.prototypes(a, by, z, x, y, keep)
@@ -363,6 +366,7 @@ class ServerState:
                 a, by, z, x, y, keep, colors, tier=tier, spatial_mask=spatial_mask, uniform=uniform, drawn=drawn
             )
             if packet is None:
+                self.tile_bytes.put(cache_key, NO_PACKET)
                 return None
             self.tile_bytes.put(cache_key, packet, len(packet))
         return packet
