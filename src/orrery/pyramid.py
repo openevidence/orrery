@@ -402,8 +402,10 @@ class Atlas:
         return {k: summarize(self.xy, self.columns[k], self.fields[k], self.weights, rows, limit) for k in chosen}
 
 
-def normalize_coords(xy: np.ndarray, out_path: Path) -> tuple[np.ndarray, list[float], list[float], float]:
-    """Normalize arbitrary 2D coordinates into [0, 1]^2 (flipping Y for screen space)."""
+def normalize_coords(
+    xy: np.ndarray, out_path: Path, *, flip_y: bool = True
+) -> tuple[np.ndarray, list[float], list[float], float]:
+    """Normalize arbitrary 2D coordinates into [0, 1]^2 screen space, flipping Y if it points up."""
     n = len(xy)
     if not (0 < n < UINT_MAX) or xy.shape != (n, 2):
         raise ValueError("Expected 1 to 4,294,967,294 two-dimensional records")
@@ -421,7 +423,7 @@ def normalize_coords(xy: np.ndarray, out_path: Path) -> tuple[np.ndarray, list[f
     pts = np.lib.format.open_memmap(out_path, mode="w+", dtype="<f4", shape=(n, 2))
     b_lo = np.array([np.inf, np.inf], dtype=np.float64)
     b_hi = np.array([-np.inf, -np.inf], dtype=np.float64)
-    flip = np.array([1.0, -1.0], dtype=np.float64) / scale
+    flip = np.array([1.0, -1.0 if flip_y else 1.0], dtype=np.float64) / scale
     for i in range(0, n, 1 << 20):
         block = (np.asarray(xy[i : i + (1 << 20)], dtype=np.float64) - center) * flip + 0.5
         pts[i : i + (1 << 20)] = block.astype("<f4")
@@ -451,11 +453,12 @@ def build_layout_dir(
     cells: int | None = None,
     provenance: dict[str, Any] | None = None,
     pack_default: bool = True,
+    flip_y: bool = True,
 ) -> dict[str, Any]:
     """Build Morton spatial pyramid files inside ``layout_dir`` sharing obs in ``row_dir``."""
     layout_dir.mkdir(parents=True, exist_ok=True)
     n = len(xy)
-    pts, bounds, origin, span = normalize_coords(xy, layout_dir / "xy.npy")
+    pts, bounds, origin, span = normalize_coords(xy, layout_dir / "xy.npy", flip_y=flip_y)
     keys = np.lib.format.open_memmap(layout_dir / "keys.npy", mode="w+", dtype="<u8", shape=(n,))
     order = np.lib.format.open_memmap(layout_dir / "order.npy", mode="w+", dtype="<u4", shape=(n,))
     if K.build(pts, keys, order):

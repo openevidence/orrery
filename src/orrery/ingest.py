@@ -99,6 +99,10 @@ LAYOUT_PRIORITY = [
     "X_spatial",
 ]
 
+IMAGE_COORD_KEYS = ("spatial", "X_spatial")
+
+LAYOUT_REV = 2
+
 
 def _is_cat_obs_dtype(dtype: Any) -> bool:
     return isinstance(dtype, pd.CategoricalDtype) or any(
@@ -943,6 +947,7 @@ def build_bundle(
                 space=default_space,
                 provenance=prov,
                 pack_default=(n_obs > LEAF),
+                flip_y=raw_key not in IMAGE_COORD_KEYS,
             )
             atlas = Atlas(meta, ldir, obs_dir)
             try:
@@ -1082,7 +1087,7 @@ def build_bundle(
 def cache_path_for(h5ad_path: Path, cache_dir: Path | None = None, *, gene_source: str = "auto") -> Path:
     st = h5ad_path.stat()
     suffix = "" if gene_source == "auto" else f"|gene_source={gene_source}"
-    sig = f"{h5ad_path.resolve()}|{st.st_size}|{st.st_mtime_ns}|v0.1.2{suffix}".encode("utf-8")
+    sig = f"{h5ad_path.resolve()}|{st.st_size}|{st.st_mtime_ns}|v0.1.2|{LAYOUT_REV}{suffix}".encode("utf-8")
     digest = hashlib.sha256(sig).hexdigest()[:16]
     base = Path(cache_dir) if cache_dir is not None else (Path.home() / ".cache" / "orrery")
     base.mkdir(parents=True, exist_ok=True)
