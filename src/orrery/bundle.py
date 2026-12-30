@@ -290,8 +290,9 @@ class Bundle:
             self.genes.close()
 
     def get_atlas(self, rev: str | None = None, layout: str | None = None) -> Atlas:
-        if layout and layout in self.layouts:
-            a = self.layouts[layout]
+        lid = self.layout_id(layout) if layout else None
+        if lid is not None:
+            a = self.layouts[lid]
             if rev and rev != a.rev:
                 raise ValueError("Layout and revision disagree.")
             return a
@@ -300,6 +301,12 @@ class Bundle:
         if layout:
             raise ValueError(f"Layout {layout!r} is not available on this atlas.")
         return self.layouts[self.default_layout]
+
+    def layout_id(self, name: str) -> str | None:
+        """Id of the 2D layout called ``name``, given as its id or its ``obsm`` key."""
+        if name in self.layouts:
+            return name
+        return next((x["id"] for x in self.layout_order if x["source_key"] == name), None)
 
     def space_id(self, name: str) -> str | None:
         """Id of the analysis space called ``name``, given as its id or its ``obsm`` key."""

@@ -13,7 +13,7 @@ from .ingest import build_bundle, cache_path_for, inspect_source
 from .pyramid import Atlas
 from .server import create_app
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = [
     "__version__",

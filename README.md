@@ -70,7 +70,7 @@ Common `orrery launch` / `orrery serve` flags:
 |---|---|---|
 | `--host` | `127.0.0.1` | Bind address |
 | `--port` | `8765` | HTTP port |
-| `--layout` | auto | Initial 2D layout id (e.g. `umap`, `meridian`, `tsne`) |
+| `--layout` | auto | Initial 2D layout, by id or `obsm` key (e.g. `meridian` or `X_meridian`) |
 | `--color-by` | auto | Initial `obs` column to color by |
 | `--space` | auto | Initial high-D analysis space, by id or `obsm` key (e.g. `scvi` or `X_scvi`) |
 | `--open / --no-open` | `--open` | Automatically open the browser on launch |

@@ -1,4 +1,4 @@
-"""Default analysis space, naming a space by its obsm key, and drawing each tile once while pre-encoding."""
+"""Default analysis space, naming a layout or space by its obsm key, and drawing each tile once while pre-encoding."""
 from __future__ import annotations
 
 from collections import Counter
@@ -29,6 +29,7 @@ def _atlas(n: int = 1500) -> ad.AnnData:
         ),
         obsm={
             "X_umap": expression[:, :2],
+            "X_meridian": expression[:, 1:3],
             "X_scvi": expression,
             "fate_probs": rng.random((n, 6)).astype(np.float32),
         },
@@ -74,6 +75,23 @@ def test_labels_use_the_embedding_and_a_space_can_be_named_by_its_obsm_key(tmp_p
         caps = client.post("/call/atlas", json={}).json()["capabilities"]
         assert caps["spaces"][0] == "scvi"
         assert caps["space_keys"] == {"scvi": "X_scvi", "fate_probs": "fate_probs"}
+
+
+def test_a_layout_can_be_named_by_its_obsm_key(tmp_path: Path):
+    path = orrery.build(_atlas(300), tmp_path / "atlas.orrery")
+    with TestClient(create_app([path], default_layout="X_meridian")) as client:
+        catalog = client.post("/call/catalog", json={}).json()
+        options = catalog["layouts"][catalog["maps"][0]["id"]]
+        meridian = next(o for o in options if o["source_key"] == catalog["defaults"]["layout"])
+        assert options[0]["id"] == "umap" and meridian["id"] == "meridian"
+        for name in ("meridian", "X_meridian"):
+            assert client.post("/call/atlas", json={"layout": name}).json()["rev"] == meridian["rev"]
+        assert client.post("/call/atlas", json={"layout": "nonsense"}).status_code == 400
+    with pytest.raises(ValueError, match="X_meridian"):
+        create_app([path], default_layout="nonsense")
+    result = CliRunner().invoke(main, ["serve", str(path), "--layout", "nonsense"])
+    assert result.exit_code == 1
+    assert "nonsense" in result.output and "X_meridian" in result.output
 
 
 def test_unknown_default_space_is_an_error(tmp_path: Path):

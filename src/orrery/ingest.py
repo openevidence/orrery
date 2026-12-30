@@ -997,7 +997,7 @@ def build_bundle(
 
         bundle_meta = {
             "format": 1,
-            "orrery_version": "0.1.2",
+            "orrery_version": "0.1.3",
             "id": atlas_id,
             "name": title,
             "row_rev": row_rev,
@@ -1101,7 +1101,7 @@ def build_bundle(
 def cache_path_for(h5ad_path: Path, cache_dir: Path | None = None, *, gene_source: str = "auto") -> Path:
     st = h5ad_path.stat()
     suffix = "" if gene_source == "auto" else f"|gene_source={gene_source}"
-    sig = f"{h5ad_path.resolve()}|{st.st_size}|{st.st_mtime_ns}|v0.1.2-spaces{suffix}".encode("utf-8")
+    sig = f"{h5ad_path.resolve()}|{st.st_size}|{st.st_mtime_ns}|v0.1.3{suffix}".encode("utf-8")
     digest = hashlib.sha256(sig).hexdigest()[:16]
     base = Path(cache_dir) if cache_dir is not None else (Path.home() / ".cache" / "orrery")
     base.mkdir(parents=True, exist_ok=True)

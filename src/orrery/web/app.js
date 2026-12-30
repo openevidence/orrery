@@ -954,7 +954,7 @@ async function init(){
   const params=new URLSearchParams(location.search);
   const desired=params.get('atlas'),key=S.maps.find(m=>m.id===desired)?.id||S.maps[0].id;
   const reqLayout=params.get('layout')||S.defaults.layout;
-  const layout=S.layouts[key]?.find(o=>o.id===reqLayout)?.id;
+  const options=S.layouts[key]||[],layout=(options.find(o=>o.id===reqLayout)||options.find(o=>o.source_key===reqLayout))?.id;
   await loadMap(key,{layout,by:params.get('by')||S.defaults.color_by,space:params.get('space')||S.defaults.space});
  }catch(e){fail(e)}
 }

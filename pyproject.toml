@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "orrery-sc"
-version = "0.1.2"
+version = "0.1.3"
 description = "Orrery: interactive, billion-scale single-cell observatory and drop-in cellxgene successor for any .h5ad file."
 readme = "README.md"
 license = "MIT"
