@@ -46,8 +46,9 @@ def build_layer(a: Atlas, by: str) -> str:
         for z, x, y, mass in _dense_tiles(a):
             offsets: dict[bytes, list[int]] = {}
             frames = []
+            drawn: dict = {}  # every variant encodes the same aggregated points
             for tier, uniform in _variants(z):
-                p = texture.compose(a, by, z, x, y, tier=tier, uniform=uniform)
+                p = texture.compose(a, by, z, x, y, tier=tier, uniform=uniform, drawn=drawn)
                 if p is None:
                     frames.append(None)
                     continue

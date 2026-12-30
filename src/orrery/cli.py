@@ -29,6 +29,13 @@ def _open_browser_later(url: str) -> None:
     threading.Thread(target=_go, daemon=True).start()
 
 
+def _create_app(*args, **kwargs):
+    try:
+        return create_app(*args, **kwargs)
+    except ValueError as e:
+        raise click.ClickException(str(e)) from e
+
+
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
 @click.version_option(__version__, prog_name="orrery")
 def main() -> None:
@@ -41,7 +48,7 @@ def main() -> None:
 @click.option("--port", default=8765, type=int, show_default=True, help="Port to listen on.")
 @click.option("--layout", default=None, help="Initial 2D layout id (e.g. umap, meridian, tsne).")
 @click.option("--color-by", "color_by", default=None, help="Initial obs column to color by.")
-@click.option("--space", default=None, help="Initial high-D analysis space id (e.g. pca).")
+@click.option("--space", default=None, help="Initial high-D analysis space, by id or obsm key (e.g. scvi or X_scvi).")
 @click.option("--open/--no-open", "open_browser", default=True, show_default=True, help="Open browser automatically.")
 @click.option("--cache-dir", type=click.Path(path_type=Path), default=None, help="Directory for cached .orrery bundles.")
 @click.option("--workers", default=4, type=int, show_default=True, help="Tile worker threads.")
@@ -80,7 +87,7 @@ def cmd_launch(
         else:
             click.echo(f"Using cached bundle: {bundle_path}")
 
-    app = create_app(
+    app = _create_app(
         [bundle_path],
         default_layout=layout,
         default_color_by=color_by,
@@ -153,7 +160,7 @@ def cmd_build(
 @click.option("--port", default=8765, type=int, show_default=True, help="Port to listen on.")
 @click.option("--layout", default=None, help="Initial 2D layout id.")
 @click.option("--color-by", "color_by", default=None, help="Initial obs column to color by.")
-@click.option("--space", default=None, help="Initial high-D analysis space id.")
+@click.option("--space", default=None, help="Initial high-D analysis space, by id or obsm key.")
 @click.option("--open/--no-open", "open_browser", default=False, show_default=True, help="Open browser automatically.")
 @click.option("--workers", default=4, type=int, show_default=True, help="Tile worker threads.")
 def cmd_serve(
@@ -167,7 +174,7 @@ def cmd_serve(
     workers: int,
 ) -> None:
     """Serve one or more prebuilt .orrery bundles in read-only mmap mode (fast read-only mmap startup)."""
-    app = create_app(
+    app = _create_app(
         list(bundles),
         default_layout=layout,
         default_color_by=color_by,

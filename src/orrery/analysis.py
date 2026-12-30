@@ -60,9 +60,10 @@ def pick_label_column(atlas: Atlas, preferred: str | None = None) -> str:
 def get_space(bundle: Bundle, space_id: str | None) -> SpaceStore:
     if not bundle.spaces:
         raise ValueError("No high-dimensional embedding space found in this atlas.")
-    sid = space_id or bundle.default_space or next(iter(bundle.spaces))
-    if sid not in bundle.spaces:
-        raise ValueError(f"Analysis space {sid!r} is not available on this atlas.")
+    wanted = space_id or bundle.default_space or next(iter(bundle.spaces))
+    sid = bundle.space_id(wanted)
+    if sid is None:
+        raise ValueError(f"Analysis space {wanted!r} is not available on this atlas.")
     return bundle.spaces[sid]
 
 

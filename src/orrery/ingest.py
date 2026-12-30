@@ -52,6 +52,7 @@ SPACE_LABELS: dict[str, str] = {
     "X_harmony": "Harmony",
     "X_ventris": "Ventris",
     "X_ventris_bio": "Ventris Bio",
+    "X_panbiota": "Panbiota",
     "X_lsi": "LSI",
     "X_svd": "SVD",
     "X_scanorama": "Scanorama",
@@ -209,6 +210,24 @@ def _pretty_space(key: str) -> str:
     return clean.replace("_", " ").upper() if len(clean) <= 5 else clean.replace("_", " ").title()
 
 
+def _space_rank(key: str) -> tuple[int, bool, str]:
+    """Sort key for analysis spaces; the first one becomes the default.
+
+    PCA, then known embeddings, then other ``X_*`` arrays, then everything else, since arrays
+    such as cell-type abundances or fate probabilities are rarely stored under ``X_``.
+    """
+    low = key.lower()
+    known = {k.lower() for k in SPACE_LABELS}
+    x_key = low if low.startswith("x_") else f"x_{low}"
+    if x_key == "x_pca":
+        tier = 0
+    elif x_key in known:
+        tier = 1
+    else:
+        tier = 2 if low.startswith("x_") else 3
+    return tier, not low.startswith("x_"), low
+
+
 def _pick_default_field(fields: dict[str, dict[str, Any]], orig_names: dict[str, str]) -> str:
     lower_to_key = {orig.lower(): k for k, orig in orig_names.items() if k in fields}
     for pref in DEFAULT_OBS_PRIORITY:
@@ -262,7 +281,7 @@ def _discover_obsm(
         return (LAYOUT_PRIORITY.index(k) if k in LAYOUT_PRIORITY else 999, k.lower())
 
     layouts.sort(key=_layout_rank)
-    spaces.sort(key=lambda item: (0 if item[0] == "X_pca" else 1, item[0].lower()))
+    spaces.sort(key=lambda item: _space_rank(item[0]))
     return layouts, spaces
 
 
@@ -1082,7 +1101,7 @@ def build_bundle(
 def cache_path_for(h5ad_path: Path, cache_dir: Path | None = None, *, gene_source: str = "auto") -> Path:
     st = h5ad_path.stat()
     suffix = "" if gene_source == "auto" else f"|gene_source={gene_source}"
-    sig = f"{h5ad_path.resolve()}|{st.st_size}|{st.st_mtime_ns}|v0.1.2{suffix}".encode("utf-8")
+    sig = f"{h5ad_path.resolve()}|{st.st_size}|{st.st_mtime_ns}|v0.1.2-spaces{suffix}".encode("utf-8")
     digest = hashlib.sha256(sig).hexdigest()[:16]
     base = Path(cache_dir) if cache_dir is not None else (Path.home() / ".cache" / "orrery")
     base.mkdir(parents=True, exist_ok=True)

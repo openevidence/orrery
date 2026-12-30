@@ -593,6 +593,11 @@ def create_app(
             b = Bundle(item)
             bundles.append(b)
             owned_bundles.append(b)
+    if default_space and not any(b.space_id(default_space) for b in bundles):
+        names = sorted({f"{sid} ({s.source_key})" for b in bundles for sid, s in b.spaces.items()})
+        for b in owned_bundles:
+            b.close()
+        raise ValueError(f"Analysis space {default_space!r} not found. Available: {', '.join(names) or 'none'}.")
     state = ServerState(
         bundles,
         owned_bundles=owned_bundles,

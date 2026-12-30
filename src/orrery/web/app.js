@@ -456,7 +456,8 @@ async function loadMap(key,opts={}){
   const keepMode=S.mode;clearEdits();if(opts.keep)S.mode=keepMode;
   S.m=m;
   const spaces=m.capabilities?.spaces||[];
-  S.space=(opts.space&&spaces.includes(opts.space))?opts.space:(S.defaults.space&&spaces.includes(S.defaults.space)?S.defaults.space:(spaces[0]||''));
+  const spaceKeys=m.capabilities?.space_keys||{},findSpace=v=>v&&(spaces.includes(v)?v:spaces.find(k=>spaceKeys[k]===v));
+  S.space=findSpace(opts.space)||findSpace(S.defaults.space)||spaces[0]||'';
   S.results={};S.latest=null;S.displayed=null;
   if(!m.source)layoutCache.set(m.rev,m);
   if(!opts.portal)S.history=[];

@@ -72,7 +72,7 @@ Common `orrery launch` / `orrery serve` flags:
 | `--port` | `8765` | HTTP port |
 | `--layout` | auto | Initial 2D layout id (e.g. `umap`, `meridian`, `tsne`) |
 | `--color-by` | auto | Initial `obs` column to color by |
-| `--space` | auto | Initial high-D analysis space id (e.g. `pca`, `scvi`) |
+| `--space` | auto | Initial high-D analysis space, by id or `obsm` key (e.g. `scvi` or `X_scvi`) |
 | `--open / --no-open` | `--open` | Automatically open the browser on launch |
 | `--cache-dir` | `~/.cache/orrery` | Directory for auto-compiled `.orrery` bundles |
 | `--workers` | `4` | Worker threads for tile rendering |

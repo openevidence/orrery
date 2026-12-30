@@ -301,6 +301,12 @@ class Bundle:
             raise ValueError(f"Layout {layout!r} is not available on this atlas.")
         return self.layouts[self.default_layout]
 
+    def space_id(self, name: str) -> str | None:
+        """Id of the analysis space called ``name``, given as its id or its ``obsm`` key."""
+        if name in self.spaces:
+            return name
+        return next((sid for sid, s in self.spaces.items() if s.source_key == name), None)
+
     def primary_atlas(self) -> Atlas:
         return self.layouts[self.default_layout]
 
@@ -314,6 +320,7 @@ class Bundle:
             "tools": tools,
             "spaces": list(self.spaces.keys()),
             "space_names": {sid: s.name for sid, s in self.spaces.items()},
+            "space_keys": {sid: s.source_key for sid, s in self.spaces.items()},
             "dimensions": {sid: s.dimensions for sid, s in self.spaces.items()},
             "parent": self.id,
         }
